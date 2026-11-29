@@ -138,6 +138,57 @@ In the following example, we configure the OpenAPI root path to be ``/docs``:
 This will result in any of the OpenAPI endpoints being served at ``/docs`` instead of ``/schema``, e.g.,
 ``/docs/openapi.json``.
 
+Default OpenAPI schema files
+----------------------------
+
+Besides the documentation UIs, Litestar can serve the raw OpenAPI schema as a file. This is useful when you need to
+import your API description into another tool, for example an API client such as Scalar's API Client or Postman, or a
+client code generator.
+
+The following files are available, relative to the :ref:`OpenAPI root path <usage/openapi/ui_plugins:Configuring the OpenAPI Root Path>`:
+
+.. list-table::
+    :header-rows: 1
+    :widths: 25 25 50
+
+    * - File
+      - Served by default
+      - Notes
+    * - ``/openapi.json``
+      - Yes
+      - Always available. If none of the configured ``render_plugins`` serves this path, Litestar adds a
+        :class:`JsonRenderPlugin` for it automatically.
+    * - ``/openapi.yaml`` and ``/openapi.yml``
+      - No
+      - Only available if a :class:`YamlRenderPlugin` is added to
+        :attr:`OpenAPIConfig.render_plugins`. Requires the
+        `PyYAML <https://pyyaml.org/wiki/PyYAMLDocumentation>`_ library, which can be installed via the
+        ``litestar[yaml]`` package extra.
+
+With the default configuration, the schema is therefore available at ``/schema/openapi.json``. If you set the root
+path to ``/docs``, as shown above, it moves to ``/docs/openapi.json``.
+
+To also serve the YAML files, add the :class:`YamlRenderPlugin`. Note that setting ``render_plugins`` replaces the
+default list (which only contains the :class:`ScalarRenderPlugin`), so include any UI plugin you want to keep:
+
+.. code-block:: python
+
+    from litestar import Litestar
+    from litestar.openapi.config import OpenAPIConfig
+    from litestar.openapi.plugins import ScalarRenderPlugin, YamlRenderPlugin
+
+    app = Litestar(
+        route_handlers=[...],
+        openapi_config=OpenAPIConfig(
+            title="My API",
+            version="0.1.0",
+            render_plugins=[ScalarRenderPlugin(), YamlRenderPlugin()],
+        ),
+    )
+
+With this configuration, ``/schema/openapi.json``, ``/schema/openapi.yaml`` and ``/schema/openapi.yml`` are all served,
+in addition to the Scalar UI.
+
 Building your own OpenAPI UI Plugin
 -----------------------------------
 
